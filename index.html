@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>GB Fitness</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d1315">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="GB Fitness">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
@@ -112,6 +112,8 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}.sh{padding-bot
 .tr{background:var(--up);border-radius:20px;padding:18px;margin-top:14px}.tr h2{margin:0;font-size:32px}.tr h2 small{font:500 17px var(--f)}.tr .cg{color:var(--y);font:600 19px/1.2 var(--f);margin-top:3px}
 .tq{position:relative;width:88px;height:88px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center}.tq .an{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.tq b{font:600 23px/1 var(--f)}.tq span{font-size:11.5px;color:var(--dim)}
 .sm{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;align-items:end;text-align:center}.sm i{display:block;border-radius:9px;background:#2c3b40}.sm b{display:block;font:600 17px/1 var(--f);margin-top:8px;color:var(--dim)}.sm span{font-size:12px;color:var(--dim)}.sm .ja i{background:#7a6238}.sm .ag1 i{background:var(--g)}.sm .ag1 b,.sm .ag1 span{color:var(--y)}
+/* sem zoom por toque duplo ou pinça */
+html{-webkit-text-size-adjust:100%}*{touch-action:pan-x pan-y}button,a,summary,label{-webkit-user-select:none;user-select:none}
 </style></head><body>
 <div id="aviso" role="status" hidden></div>
 <main id="v"></main>
@@ -429,6 +431,7 @@ $('fecha').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{F
 /* ---------- início ---------- */
 function rota(){const h=location.hash.slice(1);tab=VIEWS[h]?h:'hoje';pinta();topo()}
 addEventListener('hashchange',rota);
+for(const n of['gesturestart','gesturechange','dblclick'])document.addEventListener(n,e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName||'')||n!=='dblclick')e.preventDefault()},{passive:false});
 /* a data vem do celular: abre em hoje, também na virada do dia ou depois de 10 min fora */
 let saiu=0;
 function acerta(voltou){const h=hoje(),virou=h!==visto;if(!virou&&!voltou)return;visto=h;if($('dlg').open){if(virou)D=h;return}
