@@ -38,6 +38,8 @@ label{font-size:14px;color:var(--dim)}
 .meal{border-bottom:1px solid var(--line);padding:14px 0}.meal h3 span{color:var(--y);margin-right:8px}
 .it{display:flex;width:100%;gap:10px;text-align:left;background:none;padding:8px 0;align-items:center}.it span{flex:1}.it b{font:600 18px var(--f);white-space:nowrap}
 .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cam{display:inline-flex;align-items:center;gap:8px}button.cam[id^=cam-]{padding:8px 12px;color:var(--y)}.cam svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#cam{margin:12px 0 18px;background:#243135;border-radius:16px;padding:12px}#cam[hidden]{display:none}#cam .cf{display:flex;gap:12px;align-items:center}#cam img{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none}#cam .cf div{min-width:0;overflow-wrap:anywhere}#cam b{display:block}#cam .s{margin-top:4px}#cam .acts button:not(.main){background:#33444a}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal>span{text-align:center;font-size:13px;color:var(--dim)}
 .d{padding:5px 0 6px;min-height:64px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;line-height:1.1;position:relative}
 .d b{font:600 19px/1 var(--f)}.d em{font:500 13px/1 var(--f);color:var(--dim)}.d.off{background:none}.d.done{background:var(--y);color:var(--on)}.d.done em{color:var(--on)}
@@ -188,7 +190,8 @@ window.introDeNovo=()=>{if(calma||document.getElementById('intro'))return;const 
 <nav id="tabs" aria-label="Telas"><a href="#hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M7 8v8M17 8v8M4 10v4M20 10v4"/></svg>Dia</a><a href="#calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendário</a><a href="#evolucao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg>Evolução</a><a href="#guia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-2-5-2-8-2v13c3 0 6 0 8 2 2-2 5-2 8-2V5c-3 0-6 0-8 2zM12 7v13"/></svg>Guia</a></nav>
 <dialog id="dlg" aria-labelledby="dt"><div class="sh">
 <div class="row"><h2 class="g" id="dt"></h2><button id="fecha">Fechar</button></div>
-<div id="novo"><p style="margin:10px 0 4px"><label for="dcom">Fale ou escreva o que comeu</label></p>
+<div id="cam" aria-live="polite" hidden></div>
+<div id="novo"><div class="acts"><button class="cam" id="cabre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto</button></div><p style="margin:14px 0 4px"><label for="dcom">Fale ou escreva o que comeu</label></p>
 <textarea id="dcom" rows="3" placeholder="Ex.: 3 ovos, 2 fatias de pão e 1 banana"></textarea>
 <div class="acts"><button class="main" id="ler">Somar</button></div>
 <p id="msg" class="s" role="status" style="margin-top:8px"></p>
@@ -200,7 +203,7 @@ window.introDeNovo=()=>{if(calma||document.getElementById('intro'))return;const 
 <div class="acts"><button class="main" id="calc">Usar a resposta</button></div></div>
 </details><div class="acts"><button class="main" id="salva" hidden>Salvar</button><button id="apaga" hidden>Apagar</button></div>
 </div></dialog>
-<input id="fcor" type="file" accept="image/*" aria-label="Foto do corpo" hidden><input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
+<input id="fcam" type="file" accept="image/*" capture="environment" aria-label="Foto da comida" hidden><input id="fcor" type="file" accept="image/*" aria-label="Foto do corpo" hidden><input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
 <script>
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -321,6 +324,7 @@ const pronta=(o,g)=>({nome:o.nome,g,kcal:Math.round(o.k*g/100),p:Math.round(o.p*
 const qtd=(x,o)=>x.g||Math.max(1,Math.min(3000,Math.round(o.g*x.n)));
 function opcao(x,o,at){const y=pronta(o,qtd(x,o));return`<button ${at}><span>${E(y.nome)}<small>${o.f?E(o.f)+' · ':''}${num(y.g)} g${o.u&&!x.g?' ('+(x.n===1?'1 ':String(x.n).replace('.',',')+'× ')+o.u+')':''}</small></span><b>${num(y.kcal)} kcal<small>${num(y.p)} g prot.</small></b></button>`}
 function escolhas(){const l=esc.map((x,i)=>[x,i]).filter(([x])=>x.d===D);return l.map(([x,i])=>`<div class="acha" id="es${i}"><p><b>${E(cap(x.t))}</b>${x.l.length?': qual foi?':''}</p>${x.l.map((o,j)=>opcao(x,o,`id="eo${i}-${j}" data-a="escolhe" data-k="${i}|${j}"`)).join('')}${x.st?`<p class="s">${x.st}</p>`:''}<div class="acts"><button id="en${i}" data-a="escnao" data-k="${i}">Digitar eu mesmo</button>${x.off?`<button id="et${i}" data-a="escde" data-k="${i}">Tentar de novo</button>`:''}<button id="ex${i}" data-a="escfim" data-k="${i}">Tirar</button></div></div>`).join('')}
+const CAMI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const pEsc=()=>{const c=$('esc');if(c)c.innerHTML=escolhas()};
 async function procura(x){x.st='Procurando marcas na internet…';x.off=false;pEsc();try{const l=await marcas(x.t);x.l=[...x.l,...l.filter(o=>!x.l.some(y=>y.nome===o.nome))];x.st=x.l.length?(l.length?'':'Não achei marca com rótulo completo.'):'Não achei esse alimento. Tente outro nome ou digite as calorias do rótulo.'}catch{x.off=true;x.st='Sem internet ou a busca não respondeu.'+(x.l.length?' Estas são da tabela do app.':'')}pEsc()}
 function entende(t){const ok=[],nao=[];
@@ -432,7 +436,7 @@ function vDia(){
  if(sub==='comida'){o+=caixa()+painelFalta();for(const[m,hr,n,pl,tx]of M){const l=comidas(D).filter(c=>c.m===m),q=l.reduce((a,c)=>a+(+c.kcal||0),0),pk=pl?pl.reduce((a,i)=>a+it(...i).kcal,0):0;
   o+=`<div class="meal">${desenho(m)}<div class="mb"><div class="row"><h3 class="g">${hr?'<span>'+hr+'</span>':''}${n}</h3>${l.length?'<b>'+num(q)+' kcal</b>':pk?'<small>'+num(pk)+' kcal</small>':''}</div>`;
   o+=l.length?l.map(c=>`<button class="it" id="c-${E(c.id)}" data-a="edita" data-k="${E(c.id)}"><span>${E(c.nome)}${+c.g?' <small>'+num(c.g)+' g</small>':''}</span><small>${num(c.p||0)} g prot.</small><b>${num(c.kcal||0)}</b></button>`).join(''):`<p class="s" style="margin-top:4px">${tx}</p>`;
-  o+=`<div class="acts">${pl&&!l.length?`<button class="main" id="pl-${m}" data-a="igual" data-k="${m}">Comi o do plano</button>`:''}${l.length?'':repetir(m)}<button id="add-${m}" data-a="add" data-k="${m}">Adicionar</button></div></div></div>`}
+  o+=`<div class="acts">${pl&&!l.length?`<button class="main" id="pl-${m}" data-a="igual" data-k="${m}">Comi o do plano</button>`:''}${l.length?'':repetir(m)}<button id="add-${m}" data-a="add" data-k="${m}">Adicionar</button><button class="cam" id="cam-${m}" data-a="foto" data-k="${m}" aria-label="Tirar foto, ${n}">${CAMI}</button></div></div></div>`}
   return o+'<p class="s">Arroz, feijão e carne: peso já pronto.</p>'}
  if(t.x.length){let nn=0;t.x.forEach((x,i)=>{const e=k+i,v=d.ex?.[e]||{},u=ultimaCarga(D,e),pr=PARADA[x[3]],z=pr!=null?[0]:x[4]?[1,0]:[0,1],w=musc(x[3]),an=/antes$/.test(x[1]);if(!an)nn++;
    o+=`<article class="ex${v.ok?' ok':''}"><div class="row"><span class="n">${an?'':nn}</span><div class="name">${x[0]}${an?' (antes)':''}<small>${x[1].replace(/, antes$/,'')}</small></div><span class="sets${x[2]?'':' w'}">${x[2]||(f==null?'3×12':FASE[f][0])}</span></div><div class="ph"><figure class="mv">${z.map((n,j)=>`<img src="img/${x[3]}_${n}.jpg" alt="${x[0]}, ${j?'fim':'início'} do movimento" onerror="this.style.visibility='hidden'">`).join('')}${pr?`<span class="lim" style="top:${pr}%">suba até aqui</span>`:''}</figure><figure class="mp">${corpo(w.v,w.a,w.b)}<figcaption class="so">Músculos: ${nomes([...w.a,...w.b])}</figcaption></figure></div><p class="tx"><b>${nomes(w.a)}</b>${w.b.length?' · apoio: '+nomes(w.b).toLowerCase():''}</p><p class="cu">${DICA[x[3]]}</p>${cartaoSeries(D,e,x)}<button class="rs" id="r-${e}" data-a="desc" data-k="${x[3]}|${x[0]}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 3h5"/></svg>Descansar <b>${mmss(segs(x[3]))}</b></button></article>`});
@@ -530,7 +534,7 @@ function vGuia(){return`${LOGO}<h1>Guia</h1>
 <h2>Proteína, para trocar</h2>${TB([['100 g de frango ou patinho','30 g'],['1 lata de atum ou sardinha','20 a 25 g'],['1 dose de whey','20 a 25 g'],['3 ovos','18 a 20 g'],['200 ml de leite ou 1 iogurte','6 g']])}
 <h2>Mercado da semana</h2>${TB([['Peito de frango','2,5 kg'],['Ovos (30, se usar whey)','36'],['Bananas','14'],['Frutas da época','7'],['Iogurte natural','1 pote grande'],['Pão de forma','1 pacote'],['Queijo branco','1 pedaço'],['Aveia','300 g']])}<p class="s" style="margin-top:8px">Perto de R$ 145 com ovos, ou R$ 170 com whey. Preços estimados.</p>
 <h2>Domingo, 1 hora de cozinha</h2><div class="p"><p>Cozinhe e desfie o frango. Separe potes de 150 g para o almoço e 120 g para a noite. Cozinhe os ovos.</p><p>Geladeira: o que for usar em até 3 dias. O resto do frango vai para o congelador. Na quarta, cozinhe mais ovos.</p></div>
-<h2>Cuidados</h2><div class="p"><p>Arroz, feijão e carne: peso já pronto. As calorias são aproximadas, e pela foto a margem é maior. Fontes: tabela TACO (Unicamp) e, para marcas, Open Food Facts, com rótulos informados por consumidores. Com o peso da balança fica mais certo.</p><p>Não treine só com iogurte, ainda mais no calor. Tontura ou quase desmaio: pare, sente e procure um médico se repetir.</p><p>Saiu do plano? Volte na refeição seguinte. Não precisa compensar pulando comida.</p></div>`}
+<h2>Cuidados</h2><div class="p"><p>Arroz, feijão e carne: peso já pronto. As calorias são aproximadas, e pela foto a margem é maior. No botão da câmera, o código de barras traz o rótulo; prato de comida vai para o Claude só se você enviar. O app não guarda essas fotos. Fontes: tabela TACO (Unicamp) e, para marcas, Open Food Facts, com rótulos informados por consumidores. Com o peso da balança fica mais certo.</p><p>Não treine só com iogurte, ainda mais no calor. Tontura ou quase desmaio: pare, sente e procure um médico se repetir.</p><p>Saiu do plano? Volte na refeição seguinte. Não precisa compensar pulando comida.</p></div>`}
 /* ---------- ações ---------- */
 const muda=(m,n)=>{const d=dt(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
 const topo=()=>scrollTo(0,0),vai=t=>{if(location.hash==='#'+t){tab=t;pinta();topo()}else location.hash=t};
@@ -553,7 +557,7 @@ const ACT={desc(k){const[c,n]=k.split('|');descansa(c,n)},agua(k){poe(D,{agua:Ma
   if(ok.length)grava('dias/'+D,{d:D,comidas:c}).catch(()=>{[rasc,retorno,ultimo,esc]=ant;rasc=t;pinta()});else pinta();
   novas.forEach(procura)},
  escolhe(k){const[i,j]=k.split('|'),x=esc[i],o=x?.l[j];if(!o)return;const y=pronta(o,qtd(x,o)),id=novoId();esc=esc.filter(z=>z!==x);ultimo={d:x.d,ids:[id]};retorno='Somei '+num(y.kcal)+' kcal: '+y.nome+' '+num(y.g)+' g. Toque no item abaixo se o peso foi outro.';poe(x.d,{comidas:{[id]:{m:x.m,...y,t:Date.now()}}})},
- escfim(k){esc=esc.filter((_,i)=>i!=k);pEsc()},escde(k){if(esc[k])procura(esc[k])},escnao(k){const x=esc[k];if(!x)return;esc=esc.filter(z=>z!==x);abreFolha(x.m,null,[{nome:cap(x.t),g:x.g||0,kcal:0,p:0}])},
+ escfim(k){esc=esc.filter((_,i)=>i!=k);pEsc()},escde(k){if(esc[k])procura(esc[k])},foto(m){camM=m;$('fcam').value='';$('fcam').click()},escnao(k){const x=esc[k];if(!x)return;esc=esc.filter(z=>z!==x);if(!esc.length)retorno='';abreFolha(x.m,null,[{nome:cap(x.t),g:x.g||0,kcal:0,p:0}])},
  desf(){const u=ultimo;if(!u)return;ultimo=null;retorno='Desfeito.';poe(u.d,{comidas:Object.fromEntries(u.ids.map(i=>[i,null]))})},sug(k){const x=sug[k],m=sugere().m[0];if(x)abreFolha(m,null,x.i.map(i=>({...i})))},dd(k){D=k;pinta()},'d-'(){D=add(D,-1);pinta()},'d+'(){D=add(D,1);pinta()},hoje(){D=hoje();pinta()},
  'm-'(){mesV=muda(mesV,-1);pinta()},'m+'(){mesV=muda(mesV,1);pinta()},'y-'(){mesV=muda(mesV,-12);pinta()},'y+'(){mesV=muda(mesV,12);pinta()},
  vm(){ano=false;pinta()},va(){ano=true;pinta()},vh(){mesV=hoje().slice(0,7);pinta()},mes(k){mesV=k;ano=false;pinta();topo()},dia(k){D=k;vai('hoje')},
@@ -585,7 +589,7 @@ let F={m:'',d:'',id:null,l:[]},pronto=false,recado='',semFotos=false;
 const veFotos=async()=>{try{semFotos=!await caches.match(new URL('img/Pullups_1.jpg',location.href).href)}catch{}pinta()};
 
 function abreFolha(m,c,pre){F={m,d:D,id:c?.id||null,l:c?[{nome:c.nome,g:c.g,kcal:c.kcal,p:c.p,t:c.t}]:pre||[]};
- $('dt').textContent=c?'Editar':M.find(x=>x[0]===m)[2];$('novo').hidden=!!c;$("dcom").value='';$('resp').value='';$('busca').value='';$('msg').textContent='';$('det').hidden=!!c;$('det').open=false;$('apaga').hidden=!c;achados();linhas();$('dlg').showModal();$('dlg').scrollTop=0}
+ $('dt').textContent=c?'Editar':M.find(x=>x[0]===m)[2];$('novo').hidden=!!c;$("dcom").value='';$('resp').value='';$('busca').value='';$('msg').textContent='';$('det').hidden=!!c;$('det').open=false;$('apaga').hidden=!c;camLimpa();achados();linhas();$('dlg').showModal();$('dlg').scrollTop=0}
 function linhas(){$('linhas').innerHTML=F.l.map((x,i)=>`<div class="food"><div class="n"><label for="n${i}">Alimento</label><input id="n${i}" data-i="${i}" data-f="nome" value="${E(x.nome)}"></div><button data-x="${i}" aria-label="Tirar ${E(x.nome)}">✕</button><div><label for="gr${i}">Gramas</label><input id="gr${i}" data-i="${i}" data-f="g" inputmode="decimal" value="${E(x.g||'')}"></div><div><label for="k${i}">Calorias</label><input id="k${i}" data-i="${i}" data-f="kcal" inputmode="decimal" value="${E(x.kcal)}"></div><div><label for="p${i}">Proteína, g</label><input id="p${i}" data-i="${i}" data-f="p" inputmode="decimal" value="${E(x.p)}"></div></div>`).join('');bt()}
 function bt(){$('salva').hidden=!F.l.length;$('salva').textContent='Salvar '+num(F.l.reduce((a,x)=>a+(+x.kcal||0),0))+' kcal'}
 $('linhas').addEventListener('input',e=>{const{i,f}=e.target.dataset;if(i==null)return;const x=F.l[i];if(f==='nome'){x.nome=e.target.value;return}
@@ -607,17 +611,51 @@ $('ler').onclick=async()=>{await leTB();const{ok,nao:nn}=entende($("dcom").value
 $('mao').onclick=()=>{F.l.push({nome:'',g:0,kcal:0,p:0});linhas();$('n'+(F.l.length-1)).focus()};
 const pedido=()=>`Estime calorias e proteína desta refeição brasileira (referência: tabela TACO; peso do alimento já pronto, salvo se eu disser o contrário).
 O que comi: ${$("dcom").value.trim()||'veja a foto'}
-Se eu mandar foto, identifique os alimentos e estime as gramas. Os pesos que eu escrever valem mais que a foto. Separe por alimento e não invente nada.
+Se a foto for de embalagem ou tabela nutricional, use os valores do rótulo e a porção que eu disser (sem isso, 1 porção). Se for comida, identifique os alimentos e estime as gramas. Os pesos que eu escrever valem mais que a foto. Separe por alimento e não invente nada.
 Responda só com JSON neste formato: {"itens":[{"nome":"Arroz branco cozido","g":150,"kcal":192,"p":3.8}]}`;
 $('copia').onclick=async()=>{try{await navigator.clipboard.writeText(pedido());$('copia').textContent='Copiado'}catch{$('resp').value=pedido();$('resp').select();$('copia').textContent='Copie o texto abaixo'}setTimeout(()=>$('copia').textContent='Copiar pedido para o Claude',4000)};
-$('calc').onclick=()=>{const t=$('resp').value;let j;try{j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1).replace(/[\u201c\u201d]/g,'"'))}catch{}
+function usaResp(t){let j;try{j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1).replace(/[\u201c\u201d]/g,'"'))}catch{}
  const n=v=>Math.max(0,Math.min(5000,+v||0)),l=(Array.isArray(j?.itens)?j.itens:[]).slice(0,25).map(x=>({nome:String(x?.nome||'Alimento').slice(0,80),g:Math.round(n(x?.g)),kcal:Math.round(n(x?.kcal)),p:Math.round(n(x?.p)*10)/10}));
- if(!l.length){$('calc').textContent='Não entendi. Cole a resposta inteira';setTimeout(()=>$('calc').textContent='Usar a resposta',4000);return}
- F.l.push(...l);linhas();$('resp').value='';$('det').open=false;$('msg').textContent='Estimativa. Confira as gramas antes de salvar.'};
+ if(!l.length)return false;F.l.push(...l);linhas();$('resp').value='';$('det').open=false;$('msg').textContent='Estimativa. Confira as gramas antes de salvar.';return true}
+$('calc').onclick=()=>{if(!usaResp($('resp').value)){$('calc').textContent='Não entendi. Cole a resposta inteira';setTimeout(()=>$('calc').textContent='Usar a resposta',4000)}};
+/* ---------- foto da comida ---------- */
+let camM='',camN=0,camF=null,camU='',camO=null;// refeição, pedido atual, foto, endereço da miniatura, produto achado
+function camLimpa(){camN++;if(!$('cam').hidden)$('novo').hidden=$('det').hidden=false;if(camU)URL.revokeObjectURL(camU);camU='';camF=camO=null;$('cam').hidden=true;$('cam').innerHTML=''}
+function camTela(t,s,bs=''){$('cam').hidden=false;$('novo').hidden=true;$('det').hidden=!$('det').open;$('cam').innerHTML=`<div class="cf"><img src="${camU}" alt="Sua foto"><div><b>${E(t)}</b><p class="s">${E(s)}</p></div></div>${bs?'<div class="acts">'+bs+'</div>':''}`}
+const BT=(k,t,c='')=>`<button${c?' class="'+c+'"':''} data-c="${k}">${t}</button>`;
+const camClaude=(t,s)=>camTela(t,s,BT('envia','Enviar ao Claude','main')+BT('cola','Colar resposta')+BT('outra','Tirar outra')+BT('mao','Digitar'));
+async function encolhe(b,max){const u=URL.createObjectURL(b);try{const i=new Image();i.src=u;await i.decode();const e=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*e);c.height=Math.round(i.naturalHeight*e);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}}
+let leitorP;const leitor=()=>leitorP??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='leitor/zxing.js';s.onload=()=>{ZXingWASM.prepareZXingModule({overrides:{locateFile:(a,b)=>a.endsWith('.wasm')?new URL('leitor/'+a,location.href).href:b+a}});ok(ZXingWASM)};s.onerror=()=>{s.remove();no()};document.head.append(s)}).catch(e=>{leitorP=null;throw e});
+const digito=c=>{const d=[...c].map(Number),v=d.pop();return(10-d.reverse().reduce((a,x,i)=>a+x*(i%2?1:3),0)%10)%10===v};
+async function codigo(cv){const z=await leitor(),l=await z.readBarcodes(cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{formats:['EAN13','EAN8','UPCA'],tryHarder:true,maxNumberOfSymbols:1});const c=l.find(x=>x.isValid)?.text||'';return/^\d{8,14}$/.test(c)&&digito(c)?c:''}
+async function produto(c){const ab=new AbortController(),to=setTimeout(()=>ab.abort(),12000);let j;try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+c+'.json?fields=product_name,product_name_pt,brands,quantity,serving_quantity,product_quantity,nutriments',{signal:ab.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(r.status===404)return null;if(!r.ok)throw 0;j=await r.json()}finally{clearTimeout(to)}
+ const x=j.product,m=x?.nutriments||{},k=m['energy-kcal_100g'],p=m.proteins_100g,ch=m.carbohydrates_100g,g=m.fat_100g,ok=y=>typeof y==='number'&&y>=0,nm=String(x?.product_name_pt||x?.product_name||'').trim().replace(/\s+/g,' ').slice(0,60);
+ if(!nm||!ok(k)||!ok(p)||k>900||p>100)return{nome:nm};
+ const mc=String(x.brands||'').split(',')[0].trim(),q=v=>+v>=5&&+v<=3000?Math.round(+v):0;
+ return{nome:cap(nm===nm.toUpperCase()?nm.toLowerCase():nm)+(mc&&!simples(nm).includes(simples(mc))?' '+mc:''),k,p,por:q(x.serving_quantity),emb:q(x.product_quantity),duv:!ok(ch)||!ok(g)||Math.abs(4*p+4*ch+9*g-k)>Math.max(20,k*.25)}}
+function camPoe(g){const o=camO,i=F.l.indexOf(o.it),n=pronta(o,g);if(i<0)F.l.push(n);else F.l[i]=n;o.it=n;linhas()}
+async function camLe(){const eu=++camN;camO=null;camTela('Lendo a foto…','Procurando o código de barras.');
+ let cv,c='';try{cv=await encolhe(camF,1800)}catch{if(eu===camN)camTela('Não consegui abrir a foto','Tente tirar outra.',BT('outra','Tirar outra','main'));return}
+ const jpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));if(eu!==camN)return;if(jpg)camF=new File([jpg],'refeicao.jpg',{type:'image/jpeg'});
+ try{c=await codigo(cv)}catch{if(eu===camN)camClaude('Não consegui ler o código','Confira a internet e tire outra, ou envie a foto ao Claude.');return}if(eu!==camN)return;
+ if(!c){camClaude('Não vi código de barras','Prato ou rótulo: envie a foto ao Claude, copie a resposta e volte aqui. No prato, é uma estimativa.');return}
+ camTela('Código '+c,'Procurando o rótulo na internet…');let o;try{o=await produto(c)}catch{if(eu===camN)camTela('Sem internet ou a busca não respondeu','Código '+c+'.',BT('denovo','Tentar de novo','main')+BT('outra','Tirar outra'));return}if(eu!==camN)return;
+ if(!o||o.k==null){camClaude(o?.nome||'Produto não cadastrado','Não achei os valores deste código. Tire foto da tabela nutricional e envie ao Claude.');return}
+ camO=o;const g=o.por||(o.emb&&o.emb<=600?o.emb:100);camPoe(g);
+ camTela(o.nome,num(o.k)+' kcal e '+num(o.p)+' g de proteína em 100 g ou ml. '+(o.duv?'O rótulo cadastrado parece incompleto: confira com a embalagem.':'Informado por consumidores: confira com a embalagem.')+' Quanto você comeu?',(o.por?BT('g'+o.por,'Porção, '+num(o.por)+' g'):'')+(o.emb&&o.emb!==o.por?BT('g'+o.emb,'Embalagem, '+num(o.emb)+' g'):'')+BT('outra','Tirar outra'))}
+$('fcam').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!$('dlg').open)abreFolha(camM);camLimpa();camF=f;camU=URL.createObjectURL(f);$('dlg').scrollTop=0;camLe()};
+$('cabre').onclick=()=>ACT.foto(F.m);
+$('cam').onclick=async e=>{const k=e.target.closest('[data-c]')?.dataset.c;if(!k)return;
+ if(k==='outra')ACT.foto(F.m);else if(k==='mao'){camLimpa();$('mao').click()}else if(k==='denovo')camLe();else if(k[0]==='g')camPoe(+k.slice(1));
+ else if(k==='envia'){const t=pedido(),f=camF,eu=camN;navigator.clipboard?.writeText(t).catch(()=>{});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],text:t})}catch(x){if(x.name==='AbortError')return}if(eu===camN)camClaude('Foto enviada','O pedido também está copiado: cole junto, se ele não aparecer. Depois copie a resposta e toque em Colar resposta.')}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);camClaude('Foto baixada, pedido copiado','Anexe a foto no Claude e cole o pedido. Depois copie a resposta e toque em Colar resposta.')}}
+ else if(k==='cola'){let t='';const eu=camN;try{t=await navigator.clipboard.readText()}catch{}if(eu!==camN)return;
+  if(usaResp(t)){camTela('Pronto, confira abaixo','É uma estimativa. Corrija as gramas, se precisar, e salve.');$('salva').scrollIntoView({block:'end'})}else{$('det').open=true;$('resp').focus();$('resp').scrollIntoView({block:'center'});camClaude('Não achei a resposta','Copie a resposta inteira do Claude, ou cole no campo aberto abaixo.')}}};
 $('salva').onclick=()=>{const c={},t=Date.now();F.l.forEach((x,j)=>c[F.id||novoId()+j]={m:F.m,nome:x.nome.trim()||'Alimento',g:+x.g||0,kcal:+x.kcal||0,p:+x.p||0,t:x.t||t+j});
  $('salva').disabled=true;grava('dias/'+F.d,{d:F.d,comidas:c}).then(()=>$('dlg').close(),()=>{$('msg').textContent='Não salvou. Tente de novo.'}).finally(()=>$('salva').disabled=false)};
 $('apaga').onclick=()=>{poe(F.d,{comidas:{[F.id]:null}});$('dlg').close()};
-$('fecha').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{F={m:'',d:'',id:null,l:[]};pinta()});
+$('fecha').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{camLimpa();F={m:'',d:'',id:null,l:[]};pinta()});
 /* ---------- início ---------- */
 function rota(){const h=location.hash.slice(1);tab=VIEWS[h]?h:'hoje';pinta();topo()}
 addEventListener('hashchange',rota);
