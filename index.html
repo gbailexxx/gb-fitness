@@ -96,6 +96,7 @@ h1,h2{letter-spacing:-.01em}button,.bt{border-radius:12px}button.main,.bt,.meal 
 .d{border-radius:12px}.d.off{background:none}.d.done::before{background:linear-gradient(135deg,#f6dca4ee,#dda650ee)!important}.d:not(.off)::before{background:linear-gradient(#0d131580,#0d1315e6)}.d.now{outline:2px solid var(--y)}
 .th{border-radius:14px}.chips [aria-pressed=true]{background:var(--g)}
 #tabs{background:#0b1012;padding-top:7px}#tabs a{font:500 13px/1 var(--f);gap:5px;align-content:center;min-height:50px;color:var(--dim)}#tabs svg{width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#tabs [aria-current]{background:none;color:var(--y)}
+.cc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.cc img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;display:block;margin-top:8px;background:var(--up)}.vz{border:1px dashed #5b6f74;border-radius:16px;display:grid;place-items:center;text-align:center;padding:16px;color:var(--dim)}.vz.so{min-height:200px;margin-top:14px}
 </style></head><body>
 <div id="aviso" role="status" hidden></div>
 <main id="v"></main>
@@ -114,7 +115,7 @@ h1,h2{letter-spacing:-.01em}button,.bt{border-radius:12px}button.main,.bt,.meal 
 <div class="acts"><button class="main" id="calc">Usar a resposta</button></div></div>
 </details><div class="acts"><button class="main" id="salva" hidden>Salvar</button><button id="apaga" hidden>Apagar</button></div>
 </div></dialog>
-<input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
+<input id="fcor" type="file" accept="image/*" aria-label="Foto do corpo" hidden><input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
 <script>
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -271,11 +272,50 @@ function vCal(){
  if(fs.length)o+='<h2>Feriados</h2>'+fs.map(x=>'<p>'+x+'</p>').join('');
  return o}
 const faixa=()=>{if(per==='semana'){const a=seg1(ref);return[a,add(a,6)]}const a=ref.slice(0,7)+'-01',d=dt(a);return[a,iso(new Date(d.getFullYear(),d.getMonth()+1,0))]};
+/* ---------- fotos do corpo: ficam só no aparelho ---------- */
+const PO=[['frente','Frente'],['lado','Lado'],['costas','Costas']],NC=/^(\d{4}-\d\d-\d\d)_(frente|lado|costas)_(\d+)\.jpg$/;
+let CO=[],cp='frente',cA='',cB='',cD='',cMsg='',cEnv='',cQ='',MT=null;
+const uC=n=>new URL('corpo/'+n,location.href).href,dBR=s=>s.split('-').reverse().join('/');
+async function leCorpo(){try{const c=await caches.open('fotos'),l=[];for(const q of await c.keys()){const n=q.url.split('/').pop(),m=q.url.includes('/corpo/')&&n.match(NC);if(!m)continue;const v=CO.find(x=>x.n===n),b=v?v.b:await(await c.match(q)).blob();l.push({n,d:m[1],p:m[2],t:+m[3],b,u:v?v.u:URL.createObjectURL(b)})}
+ CO.forEach(x=>l.some(y=>y.n===x.n)||URL.revokeObjectURL(x.u));CO=l.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);pinta();await montagem()}catch{cMsg='Não consegui abrir as fotos.'}pinta()}
+const abreImg=b=>new Promise((ok,no)=>{const i=new Image,u=URL.createObjectURL(b);i.onload=()=>ok([i,()=>URL.revokeObjectURL(u)]);i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
+const jpg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.84));
+async function poeCorpo(b,d,p){const[i,fim]=await abreImg(b),z=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*z);c.height=Math.round(i.naturalHeight*z);c.getContext('2d').drawImage(i,0,0,c.width,c.height);fim();
+ const j=await jpg(c),k=await caches.open('fotos');await k.put(uC(d+'_'+p+'_'+Date.now()+'.jpg'),new Response(j,{headers:{'Content-Type':'image/jpeg'}}));for(const x of CO.filter(x=>x.d===d&&x.p===p))await k.delete(uC(x.n))}
+const pares=()=>PO.map(([k,n])=>{const l=CO.filter(x=>x.p===k);return l.length?[n,l[0],l.length>1?l.at(-1):null]:null}).filter(Boolean);
+async function montagem(){MT=null;const l=pares();if(!l.length)return;const W=480,H=640,T=44,duas=l.some(x=>x[2]),c=document.createElement('canvas');c.width=duas?W*2+8:W;c.height=l.length*(H+T);const g=c.getContext('2d');g.fillStyle='#0d1315';g.fillRect(0,0,c.width,c.height);g.font='600 24px system-ui';
+ for(let i=0;i<l.length;i++)for(let j=0;j<2;j++){const x=l[i][j+1];if(!x)continue;const[im,fim]=await abreImg(x.b),z=Math.min(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*z,a=im.naturalHeight*z,X=j*(W+8),Y=i*(H+T);g.drawImage(im,X+(W-w)/2,Y+T+(H-a)/2,w,a);fim();g.fillStyle='#f1eee6';g.fillText(l[i][0]+', '+dBR(x.d),X+12,Y+31)}
+ MT=await jpg(c)}
+function pedeCorpo(){const l=pares(),ds=CO.map(x=>x.d).sort(),a=ds[0],b=ds.at(-1),dd=Object.keys(R).filter(s=>s>=a&&s<=hoje()),tr=dd.filter(feito).length,q=dd.map(soma).filter(x=>x.n),me=f=>num(q.reduce((t,x)=>t+f(x),0)/q.length),ps=Object.keys(R).sort().filter(s=>+R[s].peso).map(s=>dBR(s)+': '+String(R[s].peso).replace('.',',')+' kg');
+ return`Avalie a evolução do meu corpo pelas fotos em anexo${a===b?'. É o ponto de partida, de '+dBR(a):', de '+dBR(a)+' a '+dBR(b)}. Vistas: ${l.map(x=>x[0].toLowerCase()).join(', ')}.
+Objetivo: perder gordura e ganhar músculo.${meta.alvo?' Primeira meta: '+meta.alvo+' kg.':''}${ps.length?'\nPeso: '+ps.slice(-8).join('; ')+'.':meta.peso0?'\nPeso inicial: '+meta.peso0+' kg.':''}
+Comida: meta de ${num(meta.kcal)} kcal e ${meta.p} g de proteína.${q.length?' Média em '+q.length+' dia(s) com registro: '+me(x=>x.k)+' kcal e '+me(x=>x.p)+' g.':''}
+Treinos feitos no período: ${tr}.
+Treino atual, em ciclo de 5 semanas (3×12, 4×10, 4×8):
+${[1,2,3,4,5].map(i=>cap(DS[i])+', '+T[DK[i]].n+': '+T[DK[i]].x.map(x=>x[0]).join(', ')).join('\n')}${meta.cuidado?'\nCuidado: '+meta.cuidado:''}
+
+Responda em português, curto e direto:
+1. O que mudou de verdade nas fotos. Se não der para ver diferença, diga. Considere luz, pose e distância.
+2. O que está bom.
+3. O que melhorar primeiro, no máximo 3 pontos.
+4. Ajustes no treino: qual exercício ou série trocar, em qual dia e por quê. Se não precisar mudar, diga para manter.
+5. Se as calorias devem mudar, sem dieta radical.
+Não chute percentual de gordura exato e não faça diagnóstico. Se algo pedir médico ou fisioterapeuta, avise.`}
+function vCorpo(tg){const l=CO.filter(x=>x.p===cp),hj=cD||hoje();let a=l.find(x=>x.n===cA)||l[0],b=l.find(x=>x.n===cB)||l.at(-1);
+ let o=tg+`<h1>Seu corpo</h1><p class="s" style="margin-top:6px">Uma vez por mês, no mesmo lugar, com a mesma luz e distância. As fotos ficam só neste aparelho.</p><div class="seg" style="grid-template-columns:repeat(3,1fr)">${PO.map(([k,n])=>`<button id="po-${k}" data-a="pose" data-k="${k}" aria-pressed="${cp===k}">${n}</button>`).join('')}</div>`;
+ const op=(s)=>l.map(x=>`<option value="${x.n}"${x===s?' selected':''}>${dBR(x.d)}</option>`).join('');
+ o+=l.length>1?`<div class="cc"><div><label for="ca">Antes</label><select id="ca">${op(a)}</select><img src="${a.u}" alt="${cp}, ${dBR(a.d)}"></div><div><label for="cb">Depois</label><select id="cb">${op(b)}</select><img src="${b.u}" alt="${cp}, ${dBR(b.d)}"></div></div>`:l.length?`<div class="cc"><div><p class="s">${dBR(a.d)}</p><img src="${a.u}" alt="${cp}, ${dBR(a.d)}"></div><div class="vz"><p>A próxima foto aparece aqui, ao lado da primeira.</p></div></div>`:`<div class="vz so"><p>Nenhuma foto de ${cp} ainda. A primeira vira o seu ponto de partida.</p></div>`;
+ o+=`<div class="row" style="margin-top:14px"><div class="g"><label for="cd">Data da foto</label><input id="cd" type="date" max="${hoje()}" value="${hj}"></div><button class="main" id="cadd" data-a="cadd" style="align-self:end">Adicionar foto</button></div><p class="s" id="cm" role="status" style="margin-top:8px">${E(cMsg)}</p>`;
+ if(l.length)o+=`<div class="acts">${[...new Set([a,b])].map((x,i)=>`<button id="cx${i}" data-a="cdel" data-k="${x.n}">Apagar a de ${dBR(x.d)}</button>`).join('')}</div>`;
+ if(CO.length)o+=`<h2>O que melhorar</h2><p class="dim">O Claude compara as fotos e diz o que mudou, o que melhorar e se vale trocar algum exercício. Precisa de internet, e as fotos vão só para onde você enviar.</p><div class="acts"><button class="main" id="cped" data-a="cped">1. Copiar pedido</button><button class="main" id="cenv" data-a="cenv">2. Enviar fotos</button></div><p class="s" style="margin-top:8px">Copie o pedido, envie a imagem para o app do Claude e cole o texto na mesma mensagem.</p><p id="ce" role="status" style="color:var(--y);margin-top:6px">${E(cEnv)}</p>${cQ?`<label for="cq">Copie este texto</label><textarea id="cq" rows="6" readonly>${E(cQ)}</textarea>`:''}
+ <h2><label for="cav" style="font:inherit;color:inherit">Última avaliação</label></h2><textarea id="cav" rows="5" placeholder="Cole aqui a resposta do Claude para guardar">${E(meta.avalia||'')}</textarea><div class="acts"><button id="cgu" data-a="cgu">Guardar</button></div>`;
+ return o}
 function vEvo(){
+ if(per==='corpo')return vCorpo('<div class="chips" style="margin-bottom:14px"><button id="ps" data-a="ps" aria-pressed="false">Semana</button><button id="pm" data-a="pm" aria-pressed="false">Mês</button><button id="pc" data-a="pc" aria-pressed="true">Corpo</button></div>');
  const[a,b]=faixa(),h=hoje(),l=[];for(let s=a;s<=b;s=add(s,1))l.push(s);
  const c=l.map(s=>({s,q:soma(s)})),r=c.filter(x=>x.q.n),tr=l.filter(feito).length,pl=l.filter(s=>plano(s)!=='off').length,av=f=>r.length?num(r.reduce((t,x)=>t+f(x.q),0)/r.length):'–';
  const fm=s=>dt(s).getDate()+'/'+(dt(s).getMonth()+1);
- let o=`<div class="chips" style="margin-bottom:14px"><button id="ps" data-a="ps" aria-pressed="${per==='semana'}">Semana</button><button id="pm" data-a="pm" aria-pressed="${per==='mes'}">Mês</button></div>`+passo('p-',per==='semana'?fm(a)+' a '+fm(b):cap(MES[dt(a).getMonth()])+' de '+a.slice(0,4),'p+');
+ let o=`<div class="chips" style="margin-bottom:14px"><button id="ps" data-a="ps" aria-pressed="${per==='semana'}">Semana</button><button id="pm" data-a="pm" aria-pressed="${per==='mes'}">Mês</button><button id="pc" data-a="pc" aria-pressed="false">Corpo</button></div>`+passo('p-',per==='semana'?fm(a)+' a '+fm(b):cap(MES[dt(a).getMonth()])+' de '+a.slice(0,4),'p+');
  o+=`<div class="facts"><div><b>${tr}/${pl}</b>treinos feitos</div><div><b>${av(q=>q.k)}</b>kcal por dia</div><div><b>${av(q=>q.p)}${r.length?' g':''}</b>proteína por dia</div></div><p class="s">Média dos ${r.length===1?'dias com registro (1 dia)':'dias com registro ('+r.length+' dias)'}.</p>`;
  o+=c.map(({s,q})=>{const k=plano(s),f=feito(s),df=q.k-meta.kcal,e=extras(s);return`<button class="day" id="l${s}" data-a="dia" data-k="${s}">${k==='off'?'<span class="th" style="background:linear-gradient(#e0573a,#f8c65a)"></span>':foto('mini-'+k,'th')}<span><span class="wd">${cap(DS[dt(s).getDay()].slice(0,3))} ${fm(s)}</span><br><span>${q.n?num(q.k)+' kcal, '+num(q.p)+' g prot.':s>h?T[k].n:'sem registro de comida'}</span><br><small>${q.n?(df>100?'passou '+num(df):df<-100?'faltaram '+num(-df):'na meta')+' · ':''}${s>h&&!q.n?'previsto':T[k].n}${e.length?' · '+E(e.join(', ')):''}</small>${q.n?`<span class="bar" style="display:block"><i class="${cls(q.k)}" style="width:${Math.min(100,q.k/meta.kcal*100)}%"></i></span>`:''}</span><span class="t">${f?'<span aria-label="treino feito">✓</span>':''}</span></button>`}).join('');
  o+=`<h2>Peso</h2><p class="s">Uma vez por semana, em jejum, no mesmo dia. ${meta.alvo?'Primeira meta: '+meta.alvo+' kg.':''}</p><div class="row" style="margin:10px 0"><div class="g"><label for="peso">Peso de hoje, em kg</label><input id="peso" inputmode="decimal" placeholder="Ex.: 86,4" value="${E(dia(h).peso?String(dia(h).peso).replace('.',','):'')}"></div><button class="main" id="bpeso" data-a="peso" style="align-self:end">Salvar</button></div><svg id="gp" role="img" aria-label="Gráfico do peso"></svg>`;
@@ -287,7 +327,7 @@ function grafico(){const g=$('gp');if(!g)return;const w=g.clientWidth||340,H=170
  g.innerHTML=(al?`<line x1="0" x2="${w}" y1="${Y(al)}" y2="${Y(al)}" stroke="#6fcfb0" stroke-dasharray="5 5"/><text x="0" y="${Y(al)+17}">meta ${al} kg</text>`:'')+`<polyline fill="none" stroke="#e6b566" stroke-width="3" points="${pt.map(p=>X(p.s)+','+Y(p.v)).join(' ')}"/>`+pt.map((p,i)=>`<circle cx="${X(p.s)}" cy="${Y(p.v)}" r="5" fill="#e6b566"/>`+(i===0||i===pt.length-1?`<text x="${X(p.s)+(i?8:-8)}" y="${Y(p.v)-10}">${f(p.v)} kg</text>`:'')).join('')}
 const TB=l=>'<div class="tb">'+l.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+'</div>';
 function vGuia(){return`${LOGO}<h1>Guia</h1>
-<h2>Seus dados neste aparelho</h2><p class="s" id="off">${pronto?'Pronto para usar sem internet.':'Preparando o uso sem internet. Deixe aberto com conexão por alguns segundos.'}</p><div class="p"><p>Tudo fica só no celular. Se apagar o app, os registros somem: faça uma cópia de vez em quando.</p></div><div class="acts"><button id="exp" data-a="exp">Fazer cópia</button><button id="imp" data-a="imp">Importar arquivo</button></div><p id="mi" class="s" role="status" style="margin-top:8px">${E(recado)}</p>
+<h2>Seus dados neste aparelho</h2><p class="s" id="off">${pronto?'Pronto para usar sem internet.':'Preparando o uso sem internet. Deixe aberto com conexão por alguns segundos.'}</p><div class="p"><p>Tudo fica só no celular. Se apagar o app, os registros somem: faça uma cópia de vez em quando. A cópia leva também as fotos do corpo, então guarde em lugar seguro.</p></div><div class="acts"><button id="exp" data-a="exp">Fazer cópia</button><button id="imp" data-a="imp">Importar arquivo</button></div><p id="mi" class="s" role="status" style="margin-top:8px">${E(recado)}</p>
 <h2>Avisos no celular</h2><div class="p"><p>Entram na Agenda do iPhone e avisam todo dia, mesmo sem internet. Toque, depois em Adicionar Tudo.</p></div><div class="acts"><a class="bt" href="refeicoes.ics" target="_blank" rel="noopener">Avisar as refeições</a><a class="bt" href="agua.ics" target="_blank" rel="noopener">Avisar a água</a></div><p class="s" style="margin-top:8px">Refeições: 9h, 13h, 18h30 e 21h30. Água: 10h, 11h30, 14h30, 16h, 17h30 e 19h30. Para mudar ou apagar, abra o evento na Agenda. Adicione só uma vez, para não repetir.</p>
 <h2>Ciclo de 5 semanas</h2>${TB([['Semana 1, carga leve','3×12'],['Semanas 2 e 3, carga média','4×10'],['Semanas 4 e 5, carga alta','4×8']])}<div class="p"><p>Termine a série sentindo que daria mais 2 repetições. Fez todas? Suba um pouco na semana seguinte. Depois da semana 5, volta para a 1 com cargas maiores.</p><p>Descanso: 2 min nos exercícios grandes, 1 min nos menores.</p><p>Aeróbio: 30 min, 3 vezes na semana, subindo até 5. Corrida, jiu-jitsu e muay thai contam.</p></div>
 <h2>Proteína, para trocar</h2>${TB([['100 g de frango ou patinho','30 g'],['1 lata de atum ou sardinha','20 a 25 g'],['1 dose de whey','20 a 25 g'],['3 ovos','18 a 20 g'],['200 ml de leite ou 1 iogurte','6 g']])}
@@ -308,6 +348,11 @@ const ACT={somar(){const t=$('livre').value,m=$('refe').value,{ok,nao}=entende(t
  desf(){const u=ultimo;if(!u)return;ultimo=null;retorno='Desfeito.';poe(u.d,{comidas:Object.fromEntries(u.ids.map(i=>[i,null]))})},sug(k){const x=sug[k],m=sugere().m[0];if(x)abreFolha(m,null,x.i.map(i=>({...i})))},dd(k){D=k;pinta()},'d-'(){D=add(D,-1);pinta()},'d+'(){D=add(D,1);pinta()},hoje(){D=hoje();pinta()},
  'm-'(){mesV=muda(mesV,-1);pinta()},'m+'(){mesV=muda(mesV,1);pinta()},'y-'(){mesV=muda(mesV,-12);pinta()},'y+'(){mesV=muda(mesV,12);pinta()},
  vm(){ano=false;pinta()},va(){ano=true;pinta()},vh(){mesV=hoje().slice(0,7);pinta()},mes(k){mesV=k;ano=false;pinta();topo()},dia(k){D=k;vai('hoje')},
+ pc(){per='corpo';pinta()},pose(k){cp=k;cA=cB='';pinta()},cadd(){$('fcor').click()},
+ async cdel(k){const x=CO.find(x=>x.n===k);if(!x||!confirm('Apagar a foto de '+x.p+' de '+dBR(x.d)+'? Não dá para desfazer.'))return;await(await caches.open('fotos')).delete(uC(k));cA=cB='';cMsg='Foto apagada.';leCorpo()},
+ async cped(){const t=pedeCorpo();try{await navigator.clipboard.writeText(t);cQ='';cEnv='Pedido copiado. Agora toque em Enviar fotos.'}catch{cQ=t}pinta()},
+ async cenv(){if(!MT){cEnv='Preparando as fotos. Toque de novo em um instante.';pinta();return}const f=new File([MT],'gb-fitness-evolucao.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});cEnv='Fotos enviadas. Cole o pedido junto.'}catch{cEnv='Envio cancelado.'}}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);cEnv='Imagem baixada. Anexe no Claude e cole o pedido.'}pinta()},
+ cgu(){const v=$('cav').value.trim().slice(0,8000);$('cav').blur();grava('config/metas',{avalia:v}).then(()=>{cEnv='Avaliação guardada.';pinta()},()=>{})},
  ps(){per='semana';pinta()},pm(){per='mes';pinta()},'p-'(){ref=per==='semana'?add(ref,-7):muda(ref.slice(0,7),-1)+'-01';pinta()},'p+'(){ref=per==='semana'?add(ref,7):muda(ref.slice(0,7),1)+'-01';pinta()},
  sub(k){sub=k;pinta()},
  ok(k){poe(D,{ex:{[k]:{ok:!dia(D).ex?.[k]?.ok}},feito:null})},
@@ -319,7 +364,7 @@ const ACT={somar(){const t=$('livre').value,m=$('refe').value,{ok,nao}=entende(t
  meta(){const k=parseInt($('mk').value.replace(/\D/g,'')),p=parseInt($('mp').value);if(!(k>=1800&&k<=4500&&p>=50&&p<=300)){$('mm').textContent='Use de 1.800 a 4.500 kcal e de 50 a 300 g. Abaixo disso, só com nutricionista.';return}const al=parseFloat($('ma').value.replace(',','.'));grava('config/metas',{kcal:k,p,alvo:al>=40&&al<=250?al:null}).then(()=>{const m=$('mm');if(m)m.textContent='Metas salvas.'},()=>{})}};
 $('v').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.k)});
 $('v').addEventListener('input',e=>{if(e.target.id==='livre')rasc=e.target.value});
-$('v').addEventListener('change',e=>{if(e.target.id==='refe'){refe=e.target.value;return}const k=e.target.dataset.kg;if(k)poe(D,{ex:{[k]:{kg:e.target.value.replace('.',',').replace(/[^\d,]/g,'').slice(0,6)}}});if(e.target.id==='troca'){const v=e.target.value||null;e.target.blur();poe(D,{plano:v,feito:null})}});
+$('v').addEventListener('change',e=>{const ti=e.target.id,tv=e.target.value;if(ti==='ca'||ti==='cb'){if(ti==='ca')cA=tv;else cB=tv;e.target.blur();pinta();return}if(ti==='cd'){cD=tv&&tv<=hoje()?tv:'';return}if(ti==='refe'){refe=e.target.value;return}const k=e.target.dataset.kg;if(k)poe(D,{ex:{[k]:{kg:e.target.value.replace('.',',').replace(/[^\d,]/g,'').slice(0,6)}}});if(e.target.id==='troca'){const v=e.target.value||null;e.target.blur();poe(D,{plano:v,feito:null})}});
 /* ---------- folha de comida ---------- */
 let F={m:'',d:'',id:null,l:[]},pronto=false,recado='',semFotos=false;
 const veFotos=async()=>{try{semFotos=!await caches.match(new URL('img/capa-seg_1.jpg',location.href).href)}catch{}pinta()};
@@ -358,19 +403,22 @@ function rota(){const h=location.hash.slice(1);tab=VIEWS[h]?h:'hoje';pinta();top
 addEventListener('hashchange',rota);
 document.addEventListener('visibilitychange',()=>{const h=hoje();if(!document.hidden&&h!==visto){if(D===visto)D=h;if(ref===visto)ref=h;visto=h;pinta()}});
 new ResizeObserver(()=>tab==='evolucao'&&grafico()).observe($('v'));
+$('fcor').onchange=async()=>{const f=$('fcor').files[0];$('fcor').value='';if(!f)return;const d=cD||hoje();cMsg='Salvando...';pinta();try{await poeCorpo(f,d,cp);cMsg='Foto de '+dBR(d)+' salva neste aparelho.';cA=cB='';cD=''}catch{cMsg='Não salvou essa foto. Tente outra.'}leCorpo()};
 /* ---------- cópia e importação ---------- */
-async function exporta(){const n='gb-fitness-copia-'+hoje()+'.json',f=new File([JSON.stringify({app:'meuplano',R,meta})],n,{type:'application/json'});
+const b64=b=>new Promise((ok,no)=>{const l=new FileReader;l.onload=()=>ok(l.result.split(',')[1]);l.onerror=no;l.readAsDataURL(b)});
+async function exporta(){const corpo={};for(const x of CO)corpo[x.n]=await b64(x.b);const n='gb-fitness-copia-'+hoje()+'.json',f=new File([JSON.stringify({app:'meuplano',R,meta,corpo})],n,{type:'application/json'});
  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});recado='Cópia feita em '+dt(hoje()).toLocaleDateString('pt-BR')+'.'}catch{recado='Cópia cancelada.'}}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);recado='Cópia baixada.'}pinta()}
 const NOME=/^[\w-]+_[01]\.jpg$/;
 $('arq').onchange=async()=>{const f=$('arq').files[0];$('arq').value='';if(!f)return;recado='Importando...';pinta();
  try{const j=JSON.parse(await f.text());if(j.app!=='meuplano')throw 0;let q=0;
   if(j.fotos){const c=await caches.open('fotos');for(const n in j.fotos)if(NOME.test(n)){const b=Uint8Array.from(atob(j.fotos[n]),x=>x.charCodeAt());await c.put(new URL('img/'+n,location.href).href,new Response(b,{headers:{'Content-Type':'image/jpeg'}}));q++}}
+  if(j.corpo){const c=await caches.open('fotos');for(const n in j.corpo){const m=n.match(NC);if(!m||CO.some(x=>x.d===m[1]&&x.p===m[2]))continue;const b=Uint8Array.from(atob(j.corpo[n]),x=>x.charCodeAt());await c.put(uC(n),new Response(b,{headers:{'Content-Type':'image/jpeg'}}));q++}await leCorpo()}
   if(j.meta)meta={...meta,...j.meta};
   if(j.R){const o={};for(const k in j.R)if(/^\d{4}-\d\d-\d\d$/.test(k)&&j.R[k]&&typeof j.R[k]==='object')o[k]=j.R[k];R=mescla(o,R)}
   await guarda();recado='Importado'+(q?': '+q+' fotos':'')+(j.R?', '+Object.keys(j.R).length+' dias':'')+'.'}catch{recado='Esse arquivo não serve. Use o arquivo do app ou uma cópia feita aqui.'}veFotos()};
 try{const j=JSON.parse(localStorage.getItem('meuplano')||'{}');R=j.R||{};meta={...meta,...j.meta}}catch{}
-aviso(dica());rota();veFotos();navigator.storage?.persist?.();
+aviso(dica());rota();veFotos();leCorpo();navigator.storage?.persist?.();
 addEventListener('storage',e=>{if(e.key==='meuplano'&&e.newValue){const j=JSON.parse(e.newValue);R=j.R;meta=j.meta;pinta()}});
 if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),4000));navigator.serviceWorker.ready.then(()=>{pronto=true;if(tab==='guia')pinta()})}
 }
