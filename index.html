@@ -203,7 +203,7 @@ window.introDeNovo=()=>{if(calma||document.getElementById('intro'))return;const 
 <div class="acts"><button class="main" id="calc">Usar a resposta</button></div></div>
 </details><div class="acts"><button class="main" id="salva" hidden>Salvar</button><button id="apaga" hidden>Apagar</button></div>
 </div></dialog>
-<input id="fcam" type="file" accept="image/*" capture="environment" aria-label="Foto da comida" hidden><input id="fcor" type="file" accept="image/*" aria-label="Foto do corpo" hidden><input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
+<input id="fcam" type="file" accept="image/*" capture="environment" aria-label="Foto da comida" hidden><input id="fqr" type="file" accept="image/*" capture="environment" aria-label="Foto do código do computador" hidden><input id="fcor" type="file" accept="image/*" aria-label="Foto do corpo" hidden><input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
 <script>
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -259,7 +259,7 @@ function feriados(y){if(ferCache[y])return ferCache[y];
 let R={},meta={kcal:2200,p:150};
 const mescla=(a,b)=>{const r={...a};for(const k in b)r[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?mescla(r[k]&&typeof r[k]==='object'?r[k]:{},b[k]):b[k];return r};
 const aviso=t=>{$('aviso').hidden=!t;$('aviso').textContent=t||''};
-function guarda(){try{localStorage.setItem('meuplano',JSON.stringify({R,meta}));aviso(dica());return Promise.resolve()}catch{aviso('Não consegui salvar neste aparelho. Libere espaço e tente de novo.');return Promise.reject()}}
+function guarda(){try{localStorage.setItem('meuplano',JSON.stringify({R,meta}));aviso(dica()||sErro);sincLogo();return Promise.resolve()}catch{aviso('Não consegui salvar neste aparelho. Libere espaço e tente de novo.');return Promise.reject()}}
 function grava(path,patch){const vR=R,vM=meta;
  if(path==='config/metas')meta=mescla(meta,patch);else{const k=path.slice(5);R={...R,[k]:mescla(R[k]||{},patch)}}
  return guarda().then(pinta,e=>{R=vR;meta=vM;pinta();throw e})}
@@ -528,7 +528,8 @@ function grafico(){const g=$('gp');if(!g)return;const w=g.clientWidth||340,H=170
  g.innerHTML=(al?`<line x1="0" x2="${w}" y1="${Y(al)}" y2="${Y(al)}" stroke="#6fcfb0" stroke-dasharray="5 5"/><text x="0" y="${Y(al)+17}">meta ${al} kg</text>`:'')+`<polyline fill="none" stroke="#e6b566" stroke-width="3" points="${pt.map(p=>X(p.s)+','+Y(p.v)).join(' ')}"/>`+pt.map((p,i)=>`<circle cx="${X(p.s)}" cy="${Y(p.v)}" r="5" fill="#e6b566"/>`+(i===0||i===pt.length-1?`<text x="${X(p.s)+(i?8:-8)}" y="${Y(p.v)-10}">${f(p.v)} kg</text>`:'')).join('')}
 const TB=l=>'<div class="tb">'+l.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+'</div>';
 function vGuia(){return`${LOGO}<h1>Guia</h1>
-<h2>Seus dados neste aparelho</h2><p class="s" id="off">${pronto?'Pronto para usar sem internet.':'Preparando o uso sem internet. Deixe aberto com conexão por alguns segundos.'}</p><div class="p"><p>Tudo fica só no celular. Se apagar o app, os registros somem: faça uma cópia de vez em quando. A cópia leva também as fotos do corpo, então guarde em lugar seguro.</p></div><div class="acts"><button id="exp" data-a="exp">Fazer cópia</button><button id="imp" data-a="imp">Importar arquivo</button></div><p id="mi" class="s" role="status" style="margin-top:8px">${E(recado)}</p>
+<h2>Seus dados neste aparelho</h2><p class="s" id="off">${pronto?'Pronto para usar sem internet.':'Preparando o uso sem internet. Deixe aberto com conexão por alguns segundos.'}</p><div class="p"><p>${sinc?'Fica neste aparelho e, criptografado, na sua área privada. As fotos do corpo não saem daqui.':'Tudo fica só no celular.'} Se apagar o app, os registros somem: faça uma cópia de vez em quando. A cópia leva também as fotos do corpo, então guarde em lugar seguro.</p></div><div class="acts"><button id="exp" data-a="exp">Fazer cópia</button><button id="imp" data-a="imp">Importar arquivo</button></div><p id="mi" class="s" role="status" style="margin-top:8px">${E(recado)}</p>
+<h2>Ligação com o Claude</h2>${vSinc()}
 <h2>Avisos no celular</h2><div class="p"><p>Entram na Agenda do iPhone e avisam todo dia, mesmo sem internet. Toque, depois em Adicionar Tudo.</p></div><div class="acts"><a class="bt" href="refeicoes.ics" target="_blank" rel="noopener">Avisar as refeições</a><a class="bt" href="agua.ics" target="_blank" rel="noopener">Avisar a água</a></div><p class="s" style="margin-top:8px">Refeições: 9h, 13h, 18h30 e 21h30. Água: 10h, 11h30, 14h30, 16h, 17h30 e 19h30. Para mudar ou apagar, abra o evento na Agenda. Adicione só uma vez, para não repetir.</p>
 <h2>Ciclo de 5 semanas</h2>${TB([['Semana 1, carga leve','3×12'],['Semanas 2 e 3, carga média','4×10'],['Semanas 4 e 5, carga alta','4×8']])}<div class="p"><p>Termine a série sentindo que daria mais 2 repetições. Fez todas? Suba um pouco na semana seguinte. Depois da semana 5, volta para a 1 com cargas maiores.</p><p>Descanso: 1 minuto entre as séries. Nos mais pesados, some 15 ou 30 segundos se precisar.</p><p>Aeróbio: 30 min, 3 vezes na semana, subindo até 5. Corrida, jiu-jitsu e muay thai contam.</p></div>
 <h2>Proteína, para trocar</h2>${TB([['100 g de frango ou patinho','30 g'],['1 lata de atum ou sardinha','20 a 25 g'],['1 dose de whey','20 a 25 g'],['3 ovos','18 a 20 g'],['200 ml de leite ou 1 iogurte','6 g']])}
@@ -578,6 +579,7 @@ const ACT={desc(k){const[c,n]=k.split('|');descansa(c,n)},agua(k){poe(D,{agua:Ma
  igual(k){const c={},t=Date.now();M.find(m=>m[0]===k)[3].forEach((i,j)=>c[novoId()+j]={m:k,...it(...i),t:t+j});poe(D,{comidas:c})},
  repete(m){const a=refAntes(m);if(!a)return;const c={},t=Date.now();a.l.forEach(({id,...x},j)=>c[novoId()+j]={...x,t:t+j});ultimo={d:D,ids:Object.keys(c)};retorno='Repeti a refeição: '+a.l.map(x=>x.nome).join(', ')+'.';toast('Refeição repetida');poe(D,{comidas:c})},copdps(){gj('gbcopiadps',add(hoje(),3));pinta()},
  add(k){abreFolha(k)},edita(k){const c=comidas(D).find(c=>c.id===k);if(c)abreFolha(c.m,c)},
+ sler(){$('fqr').value='';$('fqr').click()},scol(){sLiga($('scod').value)},sagora(){sincroniza()},sfim(){if(!confirm('Desligar a ligação com o Claude neste aparelho? Seus registros continuam aqui.'))return;sinc=null;sErro='';sMsg='Desligado neste aparelho.';gj('gbsinc',null);aviso(dica());pinta()},
  exp(){exporta()},imp(){$('arq').click()},
  peso(){const v=parseFloat($('peso').value.replace(',','.'));if(v>=40&&v<=250){$('peso').blur();poe(hoje(),{peso:v})}else{$('peso').value='';$('peso').placeholder='Digite entre 40 e 250'}},
  meta(){const k=parseInt($('mk').value.replace(/\D/g,'')),p=parseInt($('mp').value);if(!(k>=1800&&k<=4500&&p>=50&&p<=300)){$('mm').textContent='Use de 1.800 a 4.500 kcal e de 50 a 300 g. Abaixo disso, só com nutricionista.';return}const ag=parseFloat($('mw').value.replace(',','.'));if(!(ag>=1.5&&ag<=5)){$('mm').textContent='Água: use de 1,5 a 5 litros.';return}const al=parseFloat($('ma').value.replace(',','.'));grava('config/metas',{kcal:k,p,agua:Math.round(ag*1000),alvo:al>=40&&al<=250?al:null}).then(()=>{const m=$('mm');if(m)m.textContent='Metas salvas.'},()=>{})}};
@@ -686,6 +688,44 @@ $('dme').onclick=()=>ajusta(-15);$('dma').onclick=()=>ajusta(15);$('dfx').onclic
 let foraEm=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){foraEm=Date.now();return}if(foraEm&&Date.now()-foraEm>6e5&&!dsc&&!$('dlg').open&&!treinando())introDeNovo()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dsc){tique();if(dsc&&!dsc.av)trava(true)}});
 if(dsc){dscT=setInterval(tique,250)}
+/* ---------- ligação com o Claude: registros criptografados na área privada ---------- */
+const SURL='https://api.github.com/repos/gbailexxx/gb-fitness-dados/contents/registros.json',SMETA=['kcal','p','agua','alvo','peso0'];
+let sinc=lj('gbsinc',null),sErro='',sMsg='',sEm=0,sRod=false,sDeNovo=false,sT=0;
+const ob=x=>!!x&&typeof x==='object'&&!Array.isArray(x),igualJ=(a,b)=>a===b||(ob(a)&&ob(b)?[...new Set([...Object.keys(a),...Object.keys(b)])].every(k=>igualJ(a[k],b[k])):Array.isArray(a)&&Array.isArray(b)&&JSON.stringify(a)===JSON.stringify(b));
+// b = última versão combinada, l = aparelho, r = área privada. Mudou aqui: vale o daqui. Não mudou: vale o de lá. Falta não apaga nada.
+function junta(b,l,r){const o={...r};for(const k in l){const x=l[k],y=o[k],z=ob(b)?b[k]:undefined;if(x===undefined||igualJ(x,y))continue;if(y===undefined)o[k]=x;else if(ob(x)&&ob(y))o[k]=junta(z,x,y);else if(z===undefined||!igualJ(x,z))o[k]=x}return o}
+// Primeira vez: no dia em que o aparelho já tem comida, a lista dele substitui a de lá, para não contar em dobro.
+function primeira(l,r){const R2={...r.R};for(const d in l.R){const c=l.R[d].comidas;if(R2[d]?.comidas&&c&&Object.values(c).some(Boolean))R2[d]={...R2[d],comidas:Object.fromEntries(Object.keys(R2[d].comidas).map(i=>[i,c[i]??null]))}}return junta({},l,{...r,R:R2})}
+const sAqui=()=>({R,meta:Object.fromEntries(SMETA.filter(k=>meta[k]!==undefined).map(k=>[k,meta[k]]))});
+const deB=t=>Uint8Array.from(atob(t.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt()),paB=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const passaPor=async(b,T)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
+const sChave=k=>crypto.subtle.importKey('raw',deB(k),'AES-GCM',false,['encrypt','decrypt']);
+async function sFecha(k,o){const iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,await passaPor(new TextEncoder().encode(JSON.stringify(o)),new CompressionStream('gzip')));return btoa(JSON.stringify({v:1,iv:paB(iv),c:paB(new Uint8Array(c))}))}
+async function sAbre(k,t){const j=JSON.parse(atob(t.replace(/\s/g,'')));return JSON.parse(new TextDecoder().decode(await passaPor(await crypto.subtle.decrypt({name:'AES-GCM',iv:deB(j.iv)},k,deB(j.c)),new DecompressionStream('gzip'))))}
+const erroS=m=>Object.assign(Error(m),{sinc:m});
+async function sPede(op){const ab=new AbortController(),to=setTimeout(()=>ab.abort(),15000);try{return await fetch(SURL,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ab.signal,...op,headers:{Authorization:'Bearer '+sinc.t,Accept:'application/vnd.github+json'}})}finally{clearTimeout(to)}}
+const sVe=r=>{if(r.status===401)throw erroS('O código de acesso venceu ou foi apagado. Ligue de novo no Guia.');if(r.status===404||(r.status===403&&r.headers.get('x-ratelimit-remaining')!=='0'))throw erroS('O código não abre a sua área privada. Ligue de novo no Guia.');if(!r.ok)throw Error(r.status)};
+const sincLogo=()=>{if(!sinc)return;clearTimeout(sT);sT=setTimeout(sincroniza,2500)};
+async function sincroniza(){if(!sinc)return;if(sRod){sDeNovo=true;return}if(navigator.onLine===false){sMsg='Sem internet. Atualizo quando voltar.';if(tab==='guia')pinta();return}
+ clearTimeout(sT);sRod=true;sDeNovo=false;const eu=sinc;
+ try{const k=await sChave(eu.k);for(let i=0;;i++){
+   const g=await sPede({});if(sinc!==eu)return;sVe(g);const f=await g.json();let r;try{r=await sAbre(k,f.content)}catch{throw erroS('A chave não abre os registros. Ligue de novo no Guia.')}
+   const l=sAqui(),b=lj('gbsincbase',null),n=b?junta(b,l,r):primeira(l,r);
+   if(!igualJ(n,r)){const p=await sPede({method:'PUT',body:JSON.stringify({message:'registros',content:await sFecha(k,n),sha:f.sha})});if((p.status===409||p.status===422)&&i<4)continue;sVe(p)}
+   if(sinc!==eu)return;
+   const a=sAqui(),z=junta(l,a,n),mudou=!igualJ(z,a);
+   if(mudou){R=z.R;meta={...meta,...z.meta};localStorage.setItem('meuplano',JSON.stringify({R,meta}))}
+   localStorage.setItem('gbsincbase',JSON.stringify(n));if(!igualJ(z,n))sDeNovo=true;
+   sEm=Date.now();sErro='';sMsg='';aviso(dica());if(mudou||tab==='guia')pinta();break}
+ }catch(e){if(sinc===eu){sMsg=e.sinc||'Não consegui atualizar agora. Tento de novo sozinho.';sErro=e.sinc||'';if(sErro)aviso(dica()||sErro);if(tab==='guia')pinta()}}
+ finally{sRod=false;if(sDeNovo&&!sErro)sincLogo()}}
+async function sLiga(t){const m=String(t).trim().match(/^GBF1\|([\w-]{20,255})\|([\w-]{43})$/);if(!m){sMsg='Não reconheci o código. Tente de novo, com a tela inteira na foto.';pinta();return}
+ if(!window.CompressionStream||!window.DecompressionStream){sMsg='Atualize o iPhone para usar a ligação.';pinta();return}
+ sinc={t:m[1],k:m[2]};gj('gbsinc',sinc);sErro='';sMsg='Ligando...';pinta();await sincroniza();if(!sErro&&sEm)toast('Ligado ao Claude')}
+$('fqr').onchange=async e=>{const f=e.target.files[0];if(!f)return;sMsg='Lendo o código...';pinta();let t='';try{const z=await leitor();for(const q of[1600,2600,900]){const cv=await encolhe(f,q),l=await z.readBarcodes(cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{formats:['QRCode'],tryHarder:true,maxNumberOfSymbols:4});t=l.find(x=>x.isValid&&x.text.startsWith('GBF1|'))?.text||'';if(t)break}}catch{sMsg='Não consegui ler agora. Confira a internet e tente de novo.';pinta();return}sLiga(t)};
+const vSinc=()=>sinc&&!sErro?`<div class="p"><p>O que você contar ao Claude aparece aqui, e ele vê o que você marcar: comida, água, peso e treino. Vai tudo criptografado.</p></div><div class="acts"><button id="sagora" data-a="sagora">Atualizar agora</button><button id="sfim" data-a="sfim">Desligar</button></div><p id="sms" class="s" role="status" style="margin-top:8px">${E(sMsg||(sEm?'Atualizado às '+new Date(sEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'Atualizando...'))}</p>`
+ :`<div class="p"><p>Conte ao Claude o que comeu e ele marca aqui. Abra a página de ligação no computador e fotografe o código da tela.</p></div><div class="acts"><button id="sler" class="main" data-a="sler">Fotografar o código</button></div><details><summary>Colar o código</summary><label for="scod">Código da página de ligação</label><input id="scod" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="scol" data-a="scol" style="margin-top:8px">Ligar</button></details><p id="sms" class="s" role="status" style="margin-top:8px">${E(sMsg)}</p>`;
+addEventListener('online',()=>sincroniza());document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sT)sincroniza()}else sincroniza()});setInterval(()=>document.hidden||sErro||sincroniza(),60000);
 /* ---------- cópia e importação ---------- */
 const b64=b=>new Promise((ok,no)=>{const l=new FileReader;l.onload=()=>ok(l.result.split(',')[1]);l.onerror=no;l.readAsDataURL(b)});
 async function exporta(){const corpo={};for(const x of CO)corpo[x.n]=await b64(x.b);const n='gb-fitness-copia-'+hoje()+'.json',f=new File([JSON.stringify({app:'meuplano',R,meta,corpo})],n,{type:'application/json'});
@@ -701,7 +741,7 @@ $('arq').onchange=async()=>{const f=$('arq').files[0];$('arq').value='';if(!f)re
   await guarda();recado='Importado'+(q?': '+q+' fotos':'')+(j.R?', '+Object.keys(j.R).length+' dias':'')+'.'}catch{recado='Esse arquivo não serve. Use o arquivo do app ou uma cópia feita aqui.'}veFotos()};
 try{const j=JSON.parse(localStorage.getItem('meuplano')||'{}');R=j.R||{};meta={...meta,...j.meta}}catch{}
 if(dsc||treinando())sub='treino';
-aviso(dica());rota();veFotos();leCorpo();navigator.storage?.persist?.();
+aviso(dica());rota();veFotos();leCorpo();sincroniza();navigator.storage?.persist?.();
 addEventListener('storage',e=>{if(e.key==='meuplano'&&e.newValue){const j=JSON.parse(e.newValue);R=j.R;meta=j.meta;pinta()}});
 if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),4000));navigator.serviceWorker.ready.then(()=>{pronto=true;if(tab==='guia')pinta()})}
 }
