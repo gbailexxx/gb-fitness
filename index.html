@@ -801,9 +801,9 @@ const segs=()=>60,mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 let dsc=lj('gbdesc',null),dscT=0,som=null,tela=null;
 const trava=async on=>{try{if(on){if(!tela||tela.released)tela=await navigator.wakeLock?.request('screen')}else{await tela?.release();tela=null}}catch{}};
 function apito(){try{navigator.vibrate?.([200,100,200]);if(!som)return;som.resume();const t=som.currentTime+.05;[0,.28,.56].forEach((d,i)=>{const o=som.createOscillator(),g=som.createGain();o.frequency.value=i<2?880:1175;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.5,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.22);o.connect(g).connect(som.destination);o.start(t+d);o.stop(t+d+.24)})}catch{}}
-function tique(){const b=$('desc');if(!dsc||Date.now()-dsc.fim>18e4){clearInterval(dscT);dscT=0;if(dsc){dsc=null;gj('gbdesc',null)}b.hidden=true;document.body.classList.remove('cd');trava(false);return}
- const ms=dsc.fim-Date.now(),fim=ms<=0,s=fim?Math.floor(-ms/1000):Math.ceil(ms/1000);b.hidden=false;document.body.classList.add('cd');b.classList.toggle('fim',fim);
- $('dtp').textContent=(fim?'+':'')+mmss(s);$('dnm').textContent=fim?'Hora da próxima série':'Descanso';$('dex').textContent=dsc.n;$('dba').style.transform='scaleX('+(fim?1:Math.max(0,ms/dsc.dur/1000))+')';
+function tique(){const b=$('desc');if(!dsc||Date.now()-dsc.fim>18e4||dsc.vis&&Date.now()-dsc.vis>5e3){clearInterval(dscT);dscT=0;if(dsc){dsc=null;gj('gbdesc',null)}b.hidden=true;document.body.classList.remove('cd');trava(false);return}
+ const ms=dsc.fim-Date.now(),fim=ms<=0,s=Math.ceil(ms/1000);b.hidden=false;document.body.classList.add('cd');b.classList.toggle('fim',fim);if(fim&&!dsc.vis&&!document.hidden)dsc.vis=Date.now();
+ $('dtp').textContent=mmss(fim?0:s);$('dnm').textContent=fim?'Descanso acabou':'Descanso';$('dex').textContent=fim?'Pode fazer a próxima série':dsc.n;$('dba').style.transform='scaleX('+(fim?1:Math.max(0,ms/dsc.dur/1000))+')';
  $('dfx').textContent=fim?'Ok':'✕';
  if(fim&&!dsc.av){dsc.av=1;gj('gbdesc',dsc);if(-ms<4000)apito();trava(false)}}
 function descansa(c,n){try{if(navigator.audioSession)navigator.audioSession.type='transient';som=som||new(window.AudioContext||window.webkitAudioContext);som.resume()}catch{}
