@@ -269,6 +269,7 @@ window.introDeNovo=()=>{if(calma||document.getElementById('intro'))return;const 
 </div></dialog>
 <dialog id="dag" aria-labelledby="agt"><div class="sh"><div class="pega row"><h2 class="g" id="agt">Água</h2><button id="agf">Pronto</button></div>
 <div class="agu"><button id="agn" aria-label="Tirar água">−</button><b id="agv" role="status"></b><button id="agp" aria-label="Somar água">+</button></div>
+<button id="agz" style="width:100%;margin:-6px 0 18px;color:#ff9a5c">Zerar a água do dia</button>
 <p class="s">Cada toque soma</p><div class="seg" id="agc" style="grid-template-columns:repeat(4,1fr);margin-top:8px;background:var(--bg)"><button data-ml="200">200 ml</button><button data-ml="300">300 ml</button><button data-ml="500">500 ml</button><button data-ml="750">750 ml</button></div></div></dialog>
 <input id="fcam" type="file" accept="image/*" capture="environment" aria-label="Foto da comida" hidden><input id="fqr" type="file" accept="image/*" capture="environment" aria-label="Foto do código do computador" hidden><input id="fcor" type="file" accept="image/*" aria-label="Foto do corpo" hidden><input id="arq" type="file" accept=".json,application/json" aria-label="Importar arquivo">
 <script>
@@ -324,21 +325,22 @@ const mescla=(a,b)=>{const r={...a};for(const k in b)r[k]=b[k]&&typeof b[k]==='o
 const aviso=t=>{$('aviso').hidden=!t;$('aviso').textContent=t||''};
 function guarda(){try{localStorage.setItem('meuplano',JSON.stringify({R,meta}));aviso(dica()||sErro);sincLogo();return Promise.resolve()}catch{aviso('Não consegui salvar neste aparelho. Libere espaço e tente de novo.');return Promise.reject()}}
 // desfazer: cada gravação guarda o valor de antes; toques seguidos na mesma coisa voltam juntos
-const hist=[];let rotulo='',juntaP='';
+const hist=(()=>{try{return JSON.parse(localStorage.getItem('gbhist')||'[]').filter(x=>Date.now()-x.t<864e5)}catch{return[]}})();let rotulo='',juntaP='';
+const salvaHist=()=>{try{localStorage.setItem('gbhist',JSON.stringify(hist.slice(-40)))}catch{}};// continua valendo depois de fechar o app, por 1 dia
 const antesDe=(a,b,n)=>{const r={};for(const k in b)if(k!=='d')r[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&(n===0||(a?.[k]&&typeof a[k]==='object'))?antesDe(a?.[k],b[k],1):a?.[k]??null;return r};
 function nomeAcao(path,q){if(path==='config/metas')return'avalia'in q?'Avaliação guardada':'Metas salvas';if('agua'in q)return'Água: '+lit(+q.agua||0);if(q.comidas){const l=Object.values(q.comidas);return l.length>1?'Refeição salva':l[0]?limpo(l[0].nome):'Apagado'}
  if(q.ex){const e=Object.keys(q.ex)[0],v=q.ex[e]||{},n=exDe(e)?.[0]||'Exercício';return n+(v.s?Object.values(v.s).some(Boolean)?'':' desmarcado':v.kg?': '+v.kg+' kg':'')}
  return'peso'in q?'Peso salvo':'plano'in q?'Treino trocado':'feito'in q?(q.feito?'Treino completo':'Treino desmarcado'):'Salvo'}
 function guardaAcao(path,q){const g=juntaP||('agua'in q?'agua':q.ex&&!Object.values(q.ex)[0]?.s?'kg'+Object.keys(q.ex)[0]:''),u=hist.at(-1),t=Date.now(),nome=nomeAcao(path,q);
- const ja=path==='config/metas'?meta:R[path.slice(5)];hist.push({path,inv:antesDe(ja,q,0),nome,g:g&&path+g,t,id:g&&u?.g===path+g&&t-u.t<5500?u.id:{}});if(hist.length>80)hist.shift();
+ const ja=path==='config/metas'?meta:R[path.slice(5)];hist.push({path,inv:antesDe(ja,q,0),nome,g:g&&path+g,t,id:g&&u?.g===path+g&&t-u.t<(g==='agua'?3e5:2e4)?u.id:t+Math.random()});if(hist.length>40)hist.shift();salvaHist();
  rotulo=nome;setTimeout(()=>{if(rotulo)toast(rotulo,DESF())},0)}
 const DESF=()=>['Desfazer',()=>desfaz()];
-function desfaz(ach){const u=ach||hist.at(-1);if(!u)return;const l=hist.filter(x=>x.id===u.id).reverse();for(const x of l)hist.splice(hist.indexOf(x),1);
+function desfaz(ach){const u=ach||hist.at(-1);if(!u)return;const l=hist.filter(x=>x.id===u.id).reverse();for(const x of l)hist.splice(hist.indexOf(x),1);salvaHist();
  const dt0=u.path.startsWith('dias/')&&u.path.slice(5);if(dt0&&(!location.hash||location.hash==='#hoje')){D=dt0;const e=u.inv.ex&&Object.keys(u.inv.ex)[0];if(e){sub='treino';exA=e}else if(u.inv.comidas||'agua'in u.inv)sub='comida'}
  selS='';ultimo=null;retorno='';for(const x of l)grava(x.path,x.inv,true).catch(()=>{});toast('Desfeito: '+u.nome.split(':')[0],...(hist.length?[['Desfazer mais',()=>desfaz()]]:[]))}
 function grava(path,patch,volta){const vR=R,vM=meta;if(!volta)guardaAcao(path,patch);
  if(path==='config/metas')meta=mescla(meta,patch);else{const k=path.slice(5);R={...R,[k]:mescla(R[k]||{},patch)}}
- return guarda().then(pinta,e=>{R=vR;meta=vM;if(!volta)hist.pop();rotulo='';pinta();throw e})}
+ return guarda().then(pinta,e=>{R=vR;meta=vM;if(!volta){hist.pop();salvaHist()}rotulo='';pinta();throw e})}
 const dica=()=>/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'Antes de registrar: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra pelo ícone. Os registros daqui não passam para lá.':'';
 const dia=s=>R[s]||{},poe=(s,patch)=>grava('dias/'+s,{d:s,...patch}).catch(()=>{});
 const comidas=s=>Object.entries(dia(s).comidas||{}).filter(([,c])=>c).map(([id,c])=>({id,...c})).sort((a,b)=>(a.t||0)-(b.t||0));
@@ -770,10 +772,10 @@ for(const d of[$('dlg'),$('dag')]){let y0=null,dy=0;d.addEventListener('click',e
  p.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0},{passive:true});p.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);d.style.transform=`translateY(${dy}px)`},{passive:true});
  for(const n of['touchend','touchcancel'])p.addEventListener(n,()=>{if(y0===null)return;y0=null;if(dy>90&&!preso(d)){d.style.transform='';fechaF(d)}else if(dy){d.style.transition='transform .2s';d.style.transform='';setTimeout(()=>d.style.transition='',220)}})}
 /* água */
-function telaAgua(){const n=copo();$('agv').textContent=lit(+dia(D).agua||0);for(const b of $('agc').children)b.setAttribute('aria-pressed',+b.dataset.ml===n)}
+function telaAgua(){const n=copo();$('agv').textContent=lit(+dia(D).agua||0);$('agz').hidden=!+dia(D).agua;for(const b of $('agc').children)b.setAttribute('aria-pressed',+b.dataset.ml===n)}
 function abreAgua(){telaAgua();$('dag').showModal()}
 const maisAgua=q=>{poe(D,{agua:Math.max(0,Math.min(10000,(+dia(D).agua||0)+q*copo()))});telaAgua()};
-$('agp').onclick=()=>maisAgua(1);$('agn').onclick=()=>maisAgua(-1);$('agf').onclick=()=>fechaF($('dag'));$('agc').onclick=e=>{const b=e.target.closest('[data-ml]');if(b){gj('gbcopo',+b.dataset.ml);telaAgua();pinta()}};
+$('agz').onclick=()=>{juntaP='zera'+Date.now();poe(D,{agua:0});juntaP='';fechaF($('dag'))};$('agp').onclick=()=>maisAgua(1);$('agn').onclick=()=>maisAgua(-1);$('agf').onclick=()=>fechaF($('dag'));$('agc').onclick=e=>{const b=e.target.closest('[data-ml]');if(b){gj('gbcopo',+b.dataset.ml);telaAgua();pinta()}};
 /* arrastar a semana para o lado */
 let wx=null;$('v').addEventListener('touchstart',e=>{wx=e.target.closest('.wk')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});$('v').addEventListener('touchend',e=>{if(!wx)return;const t=e.changedTouches[0],x=t.clientX-wx[0],y=t.clientY-wx[1];wx=null;if(Math.abs(x)>50&&Math.abs(x)>2*Math.abs(y)){D=add(D,x<0?7:-7);setTimeout(()=>{apertado=false;pinta()},0)}},{passive:true});
 document.addEventListener('touchstart',()=>{},{passive:true});// o iPhone só mostra o botão apertado com isto
