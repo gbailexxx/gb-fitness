@@ -1,6 +1,9 @@
 // Ao mudar qualquer arquivo do app, aumente a versão.
-const V='app-59',F=['./','alimentos.json','manifest.webmanifest','icone-180.png','icone-192.png','icone-512.png',...['seg','ter','qua','qui','sex'].map(k=>'capas/'+k+'.jpg')];
-self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='fotos').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+const V='app-60',F=['./','alimentos.json','manifest.webmanifest','icone-180.png','icone-192.png','icone-512.png',...['seg','ter','qua','qui','sex'].map(k=>'capas/'+k+'.jpg')],
+// Bonecos dos exercícios: guardados à parte, para não baixar tudo de novo a cada versão. Mudou algum desenho? Aumente B.
+B='bonecos-1',N='Barbell_Shrug Bodyweight_Walking_Lunge Butterfly Cable_Crossover Cable_Crunch Cable_Rear_Delt_Fly Calf_Press_On_The_Leg_Press_Machine Decline_Dumbbell_Bench_Press Dips_-_Triceps_Version Dumbbell_Alternate_Bicep_Curl External_Rotation_with_Cable Front_Dumbbell_Raise Hammer_Curls Incline_Dumbbell_Press Leg_Extensions Leg_Press Leverage_Shoulder_Press Lying_Leg_Curls Preacher_Curl Pullups Reverse_Grip_Bent-Over_Rows Rope_Straight-Arm_Pulldown Seated_Cable_Rows Seated_Leg_Curl Seated_Side_Lateral_Raise Side_Lateral_Raise Smith_Machine_Incline_Bench_Press Smith_Machine_Squat Standing_Dumbbell_Triceps_Extension Thigh_Abductor Triceps_Pushdown_-_Rope_Attachment Underhand_Cable_Pulldowns Wide-Grip_Lat_Pulldown'.split(' ').flatMap(n=>['bonecos/'+n+'.webp','bonecos/'+n+'-p.webp']);
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'}))))
+ .then(()=>caches.open(B)).then(c=>Promise.all(N.map(async u=>await c.match(u)||c.add(u).catch(()=>{})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==B&&x!=='fotos').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope)||/\.ics$/.test(new URL(e.request.url).pathname))return;
  e.respondWith((e.request.mode==='navigate'?caches.match(new URL('./',self.registration.scope).href):caches.match(e.request)).then(r=>r||fetch(e.request)))});
